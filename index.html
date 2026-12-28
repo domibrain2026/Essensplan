@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Essensplan</title>
+<meta name="theme-color" content="#1f6f4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Essensplan">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f5f2;--card:#fff;--ink:#1d211f;--mut:#66706b;--line:#e2e5e0;--acc:#1f6f4a;--accbg:#e3f0e9;--warn:#a4441c}
+@media (prefers-color-scheme:dark){:root{--bg:#131614;--card:#1d211f;--ink:#e9ece9;--mut:#9aa39e;--line:#2e3431;--acc:#6cc79a;--accbg:#1f3329;--warn:#f0966b}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+.wrap{max-width:860px;margin:0 auto}
+header .wrap{display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1{font-size:20px;margin:0}h2{font-size:17px;margin:22px 0 8px}h3{font-size:16px;margin:0 0 4px}
+main{padding:12px 16px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;color:var(--ink);padding:7px 14px;font:inherit;cursor:pointer}
+.seg button.on{background:var(--acc);color:var(--card);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.stat{background:var(--accbg);border-radius:12px;padding:8px;text-align:center}
+.stat b{display:block;font-size:18px}.stat span{font-size:12px;color:var(--mut)}
+.mut{color:var(--mut);font-size:14px}.warn{color:var(--warn)}
+select,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;max-width:100%}
+select{width:100%}
+.btn{font:inherit;border:1px solid var(--acc);color:var(--acc);background:none;border-radius:10px;padding:8px 14px;cursor:pointer}
+.btn.full{background:var(--acc);color:var(--card);font-weight:600}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+label.chk{display:flex;gap:10px;align-items:center;cursor:pointer}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none;padding:0}
+.item{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0}
+.item .grow{flex:1;min-width:0}
+.item.done .grow{opacity:.45;text-decoration:line-through}
+.price{width:78px;text-align:right;padding:5px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:6px 4px;border-top:1px solid var(--line);text-align:right;vertical-align:top}
+td:first-child,th:first-child{text-align:left}
+details summary{cursor:pointer;font-weight:600}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;max-width:160px;border:0;background:none;color:var(--mut);font:inherit;font-size:14px;padding:14px 2px;cursor:pointer}
+nav button.on{color:var(--acc);font-weight:700;box-shadow:inset 0 3px 0 var(--acc)}
+.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.form input{width:100%;min-width:0}
+.form .wide{grid-column:1/-1}
+.big{font-size:32px;font-weight:700}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1 id="title">Essensplan</h1><div class="seg" id="tier"></div></div></header>
+<main class="wrap" id="main"></main>
+<nav id="nav"></nav>
+<script>
+const DATA={"ing": {"Hack": {"n": "Rinderhackfleisch", "kcal": 215, "p": 20, "f": 0, "pk": 500, "price": 5.79, "pack": "500 g", "src": "R", "art": "P"}, "HackL": {"n": "Rinderhack mager", "kcal": 140, "p": 21, "f": 0, "pk": 400, "price": 5.49, "pack": "400 g", "src": "S", "art": "P"}, "Huhn": {"n": "Hähnchenbrustfilet frisch", "kcal": 106, "p": 23, "f": 0, "pk": 600, "price": 5.99, "pack": "600 g", "src": "R", "art": "P"}, "PuteA": {"n": "Putenbrust-Aufschnitt", "kcal": 107, "p": 21, "f": 0, "pk": 200, "price": 2.65, "pack": "200 g", "src": "R", "art": "P"}, "Schinken": {"n": "Kochschinken", "kcal": 111, "p": 21, "f": 0, "pk": 200, "price": 2.79, "pack": "200 g", "src": "S", "art": "P"}, "RLachs": {"n": "Räucherlachs", "kcal": 170, "p": 22, "f": 0, "pk": 200, "price": 3.99, "pack": "200 g", "src": "S", "art": "P"}, "KFK": {"n": "Kräuterfrischkäse leicht", "kcal": 140, "p": 9, "f": 0, "pk": 200, "price": 0.99, "pack": "200 g", "src": "S", "art": "P"}, "Kaese": {"n": "Gouda in Scheiben", "kcal": 340, "p": 25, "f": 0, "pk": 200, "price": 1.59, "pack": "200 g", "src": "S", "art": "P"}, "Reibe": {"n": "Reibekäse", "kcal": 350, "p": 25, "f": 0, "pk": 200, "price": 1.69, "pack": "200 g", "src": "S", "art": "P"}, "Sahne": {"n": "Kochsahne 7 %", "kcal": 100, "p": 3, "f": 0, "pk": 250, "price": 0.79, "pack": "250 ml", "src": "S", "art": "P"}, "Mozza": {"n": "Mozzarella light", "kcal": 165, "p": 20, "f": 0, "pk": 125, "price": 0.89, "pack": "125 g Kugel", "src": "R", "art": "P"}, "Teig": {"n": "Pizzateig mit Tomatensauce (Kühlregal)", "kcal": 240, "p": 7, "f": 3, "pk": 400, "price": 1.69, "pack": "400 g", "src": "S", "art": "P"}, "Quark": {"n": "Magerquark", "kcal": 68, "p": 12, "f": 0, "pk": 500, "price": 1.19, "pack": "500 g", "src": "R", "art": "P"}, "Skyr": {"n": "Skyr natur", "kcal": 63, "p": 11, "f": 0, "pk": 500, "price": 1.29, "pack": "500 g", "src": "R", "art": "P"}, "Pudding": {"n": "High-Protein-Pudding", "kcal": 80, "p": 10, "f": 0, "pk": 200, "price": 0.69, "pack": "200 g Becher", "src": "S", "art": "P"}, "Salat": {"n": "Eisbergsalat", "kcal": 14, "p": 1, "f": 1.3, "pk": 400, "price": 1.29, "pack": "1 Kopf", "src": "S", "art": "P"}, "Gurke": {"n": "Salatgurke", "kcal": 14, "p": 0.6, "f": 0.8, "pk": 400, "price": 0.79, "pack": "1 Stück", "src": "S", "art": "P"}, "Avocado": {"n": "Avocado", "kcal": 160, "p": 2, "f": 6, "pk": 150, "price": 0.99, "pack": "1 Stück", "src": "S", "art": "P"}, "Passata": {"n": "Passierte Tomaten", "kcal": 30, "p": 1.4, "f": 1.5, "pk": 500, "price": 0.65, "pack": "500 g", "src": "R", "art": "P"}, "Kidney": {"n": "Kidneybohnen (Dose)", "kcal": 105, "p": 8, "f": 7, "pk": 255, "price": 0.69, "pack": "1 Dose", "src": "R", "art": "P"}, "Weisse": {"n": "Weiße Bohnen (Dose)", "kcal": 95, "p": 6.5, "f": 6, "pk": 255, "price": 0.69, "pack": "1 Dose", "src": "S", "art": "P"}, "Thun": {"n": "Thunfisch in Wasser (Dose)", "kcal": 111, "p": 26, "f": 0, "pk": 130, "price": 1.59, "pack": "1 Dose", "src": "S", "art": "P"}, "Blau": {"n": "Blaubeeren frisch", "kcal": 57, "p": 0.7, "f": 2.4, "pk": 250, "price": 2.99, "pack": "250 g Schale", "src": "S", "art": "P"}, "Erdbeer": {"n": "Erdbeeren frisch", "kcal": 32, "p": 0.7, "f": 2, "pk": 500, "price": 3.99, "pack": "500 g Schale", "src": "S", "art": "P"}, "Kraeuter": {"n": "Frische Kräuter (Schnittlauch, Petersilie)", "kcal": 40, "p": 3, "f": 3, "pk": 40, "price": 1.29, "pack": "1 Bund", "src": "S", "art": "P"}, "Banane": {"n": "Banane", "kcal": 90, "p": 1.1, "f": 2.2, "pk": 115, "price": 0.25, "pack": "1 Stück", "src": "S", "art": "L"}, "Apfel": {"n": "Apfel", "kcal": 55, "p": 0.3, "f": 2.2, "pk": 150, "price": 0.25, "pack": "1 Stück", "src": "R", "art": "L"}, "Kiwi": {"n": "Kiwi", "kcal": 60, "p": 1.1, "f": 3, "pk": 75, "price": 0.3, "pack": "1 Stück", "src": "S", "art": "L"}, "Tomate": {"n": "Tomate", "kcal": 19, "p": 0.9, "f": 1.3, "pk": 100, "price": 0.2, "pack": "1 Stück", "src": "R", "art": "L"}, "Paprika": {"n": "Paprika", "kcal": 30, "p": 1, "f": 2, "pk": 170, "price": 0.6, "pack": "1 Stück", "src": "S", "art": "L"}, "Eier": {"n": "Eier", "kcal": 140, "p": 12.5, "f": 0, "pk": 550, "price": 2.49, "pack": "10 Stück", "src": "R", "art": "V"}, "EBrot": {"n": "Eiweißbrot", "kcal": 260, "p": 22, "f": 9, "pk": 500, "price": 1.79, "pack": "500 g", "src": "R", "art": "V"}, "VBrot": {"n": "Vollkornbrot", "kcal": 210, "p": 7, "f": 8, "pk": 500, "price": 1.29, "pack": "500 g", "src": "S", "art": "V"}, "Brioche": {"n": "Vollkorn-Burgerbrötchen", "kcal": 260, "p": 10, "f": 6, "pk": 260, "price": 1.29, "pack": "4 Stück", "src": "S", "art": "V"}, "Reis": {"n": "Reis", "kcal": 350, "p": 7.5, "f": 1.5, "pk": 1000, "price": 1.39, "pack": "1 kg", "src": "R", "art": "V"}, "Nudeln": {"n": "Vollkornnudeln", "kcal": 350, "p": 13, "f": 8, "pk": 500, "price": 0.99, "pack": "500 g", "src": "S", "art": "V"}, "Kartoffeln": {"n": "Kartoffeln", "kcal": 73, "p": 2, "f": 2, "pk": 1500, "price": 1.49, "pack": "1,5 kg", "src": "R", "art": "V"}, "Spinat": {"n": "Blattspinat TK", "kcal": 23, "p": 2.8, "f": 2.6, "pk": 750, "price": 1.69, "pack": "750 g", "src": "S", "art": "V"}, "Rahmspinat": {"n": "Rahmspinat TK", "kcal": 55, "p": 2.8, "f": 2, "pk": 800, "price": 1.49, "pack": "800 g", "src": "S", "art": "V"}, "Bohnen": {"n": "Grüne Bohnen TK", "kcal": 32, "p": 2, "f": 3.2, "pk": 750, "price": 1.49, "pack": "750 g", "src": "S", "art": "V"}, "Lachs": {"n": "Lachsfilet TK", "kcal": 200, "p": 20, "f": 0, "pk": 300, "price": 4.49, "pack": "300 g", "src": "R", "art": "V"}, "Seelachs": {"n": "Alaska-Seelachs TK", "kcal": 75, "p": 17, "f": 0, "pk": 1000, "price": 6.59, "pack": "1 kg", "src": "R", "art": "V"}, "Hafer": {"n": "Haferflocken", "kcal": 370, "p": 13.5, "f": 10, "pk": 500, "price": 0.69, "pack": "500 g", "src": "R", "art": "V"}, "Lein": {"n": "Leinsamen geschrotet", "kcal": 490, "p": 20, "f": 28, "pk": 200, "price": 0.99, "pack": "200 g", "src": "S", "art": "V"}, "Mandeln": {"n": "Mandeln", "kcal": 610, "p": 24, "f": 12, "pk": 200, "price": 2.29, "pack": "200 g", "src": "S", "art": "V"}, "Rapsoel": {"n": "Rapsöl", "kcal": 884, "p": 0, "f": 0, "pk": 750, "price": 1.49, "pack": "750 ml", "src": "S", "art": "V"}, "Olivenoel": {"n": "Olivenöl", "kcal": 884, "p": 0, "f": 0, "pk": 750, "price": 5.49, "pack": "750 ml", "src": "R", "art": "V"}}, "dishes": {"chili": {"name": "Chili con Carne mit Reis", "typ": "warm", "mins": 30, "ing": {"Hack": 125, "Kidney": 127.5, "Weisse": 127.5, "Passata": 250, "Reis": 50}, "extra": {"Reis": 40, "VBrot": 50, "Rapsoel": 8}, "spice": [["Paprikapulver", "1 TL"], ["Kreuzkümmel, Chili, Salz, Pfeffer", "nach Geschmack"]], "steps": ["Die ganzen 500 g Hackfleisch in einer großen Pfanne 8 Minuten krümelig braten.", "Die Hälfte abnehmen, abkühlen lassen und einfrieren. Das ist die Bolognese für Mittwoch und Donnerstag. Dienstagabend zum Auftauen in den Kühlschrank legen.", "Gewürze zum restlichen Hack geben und 1 Minute mitrösten, dann Passata und abgespülte Bohnen dazu.", "15 Minuten köcheln, währenddessen den Reis garen."]}, "bolo": {"name": "Nudeln Bolognese", "typ": "warm", "mins": 20, "ing": {"Nudeln": 90, "Hack": 125, "Passata": 250}, "extra": {"Nudeln": 50, "VBrot": 50}, "spice": [["Italienische Kräuter", "1 TL"], ["Knoblauchpulver, Salz, Pfeffer", "nach Geschmack"]], "steps": ["Nudeln nach Packung in Salzwasser kochen.", "Das vorgebratene Hack vom Montag in der Pfanne heiß werden lassen.", "Passata und Gewürze dazugeben und 10 Minuten köcheln.", "Nudeln unterheben und servieren."]}, "gratin": {"name": "Hähnchen-Kartoffel-Gratin", "typ": "warm", "mins": 45, "ing": {"Huhn": 175, "Kartoffeln": 300, "Spinat": 120, "Sahne": 125, "Kaese": 50}, "extra": {"Kartoffeln": 150, "VBrot": 100, "Rapsoel": 8}, "spice": [["Salz, Pfeffer, Muskat, Knoblauchpulver", "nach Geschmack"]], "steps": ["Die ganzen 600 g Hähnchen würfeln, würzen und 8 Minuten durchbraten. 250 g davon für den Salat am Samstag und Sonntag mittags kalt stellen.", "Ofen auf 200 °C vorheizen. Kartoffeln in dünne Scheiben schneiden und 8 Minuten vorkochen.", "Kartoffeln, Hähnchen und aufgetauten, ausgedrückten Spinat in eine Form schichten.", "Kochsahne würzen, darübergießen, Käsescheiben darauflegen und 20 Minuten backen."]}, "pell": {"name": "Pellkartoffeln mit Kräuterquark und Ei", "typ": "warm", "mins": 30, "ing": {"Kartoffeln": 450, "Quark": 250, "Kraeuter": 20, "Eier": 110, "Rapsoel": 8}, "extra": {"Kartoffeln": 150, "Eier": 55, "VBrot": 50}, "spice": [["Salz, Pfeffer, Knoblauchpulver", "nach Geschmack"]], "steps": ["Kartoffeln mit Schale in Salzwasser 20 bis 25 Minuten kochen.", "Eier 9 Minuten hart kochen.", "Kräuter fein schneiden. Den ganzen Becher Quark mit Kräutern, Salz, Pfeffer und 3 EL Wasser verrühren. Die Hälfte gehört zu den Kartoffeln, die andere Hälfte zum Kräuterquarkbrot (im Plan am Tag davor oder danach).", "Kartoffeln mit Quark, Eiern und einem Schuss Öl essen."]}, "lachs": {"name": "Lachs mit Kartoffeln und Rahmspinat", "typ": "warm", "mins": 30, "ing": {"Lachs": 150, "Kartoffeln": 350, "Rahmspinat": 250}, "extra": {"Kartoffeln": 150, "VBrot": 100, "Rapsoel": 8}, "spice": [["Salz, Pfeffer, Muskat, Knoblauchpulver", "nach Geschmack"]], "steps": ["Kartoffeln 20 bis 25 Minuten kochen.", "Lachs auftauen, würzen und je Seite 4 Minuten braten.", "Rahmspinat bei kleiner Hitze erwärmen und mit Muskat würzen.", "Alles zusammen anrichten."]}, "pizza": {"name": "Pizza mit Hähnchen und Mozzarella, fertiger Teig", "typ": "warm", "mins": 25, "ing": {"Teig": 200, "Huhn": 150, "Mozza": 125, "Spinat": 80}, "extra": {"Apfel": 150, "Mandeln": 20}, "spice": [["Oregano, Salz, Pfeffer", "nach Geschmack"]], "steps": ["Ofen nach Packungsangabe vorheizen.", "Die ganzen 600 g Hähnchen in Streifen 8 Minuten durchbraten, 300 g für den Salat am Freitag und Samstag mittags kalt stellen.", "Fertigen Teig ausrollen, mit der Sauce bestreichen und mit Spinat, Hähnchen und Mozzarella belegen.", "Ein ganzes Blech backen (ca. 15 Minuten). Die zweite Hälfte ist das Essen am nächsten Tag.", "Ohne späten Snack: Apfel und Mandeln als Nachtisch dazu."]}, "burger": {"name": "Zwei Rindfleischburger", "typ": "warm", "mins": 25, "ing": {"Brioche": 130, "HackL": 200, "Kaese": 50, "Tomate": 100}, "extra": {"Kartoffeln": 200, "Rapsoel": 10}, "spice": [["Senf, Ketchup", "je 1 TL"], ["Salz, Pfeffer, Paprikapulver", "nach Geschmack"]], "steps": ["Die ganzen 400 g Hack salzen, pfeffern und zu 4 flachen Patties formen.", "Alle 4 Patties je Seite 3 bis 4 Minuten durchbraten. 2 davon für morgen kalt stellen.", "Käse auf den Patties schmelzen lassen, Brötchen rösten.", "Mit Tomate, Senf und Ketchup belegen."]}, "ruehrei": {"name": "Kartoffeln mit Rahmspinat und Rührei", "typ": "warm", "mins": 30, "ing": {"Kartoffeln": 350, "Rahmspinat": 250, "Eier": 165, "Rapsoel": 5}, "extra": {"Kartoffeln": 150, "Eier": 55, "VBrot": 50}, "spice": [["Salz, Pfeffer, Muskat", "nach Geschmack"]], "steps": ["Kartoffeln 20 bis 25 Minuten kochen.", "Spinat bei kleiner Hitze erwärmen.", "Eier verquirlen und im Öl 3 Minuten stocken lassen."]}, "seelachs": {"name": "Seelachs mit Kartoffeln und grünen Bohnen", "typ": "warm", "mins": 30, "ing": {"Seelachs": 200, "Kartoffeln": 350, "Bohnen": 250, "Rapsoel": 10}, "extra": {"Kartoffeln": 200, "VBrot": 50, "Rapsoel": 8}, "spice": [["Senf, Dill, Salz, Pfeffer", "nach Geschmack"]], "steps": ["Fisch auftauen und trocken tupfen.", "Kartoffeln 20 Minuten, Bohnen 8 Minuten kochen.", "Fisch würzen und je Seite 4 Minuten im Öl braten."]}, "k_pute": {"name": "Eiweißbrot mit Kräuterfrischkäse, Putenbrust und 2 Eiern", "typ": "kalt", "mins": 15, "ing": {"EBrot": 100, "KFK": 50, "PuteA": 100, "Eier": 110, "Gurke": 200}, "extra": {}, "spice": [], "steps": ["Eier 9 Minuten hart kochen (am besten gleich 4 für zwei Tage).", "Brot statt Butter mit Kräuterfrischkäse bestreichen.", "Mit Putenbrust belegen, Gurke und Eier dazu."]}, "k_schinken": {"name": "Eiweißbrot mit Kochschinken, Käse und Ei", "typ": "kalt", "mins": 15, "ing": {"EBrot": 100, "KFK": 50, "Schinken": 100, "Kaese": 50, "Eier": 55, "Tomate": 100}, "extra": {}, "spice": [], "steps": ["Ei 9 Minuten hart kochen.", "Brot mit Frischkäse bestreichen, mit Schinken und Käse belegen.", "Tomate und Ei dazu."]}, "k_hsalat": {"name": "Hähnchensalat mit Brot", "typ": "kalt", "mins": 15, "ing": {"Huhn": 125, "Salat": 200, "Gurke": 200, "Tomate": 100, "VBrot": 100, "Rapsoel": 15}, "extra": {}, "spice": [["Essig, Senf, Salz, Pfeffer", "nach Geschmack"]], "steps": ["Gemüse schneiden.", "Öl, 1 EL Essig und 1 TL Senf verrühren.", "Mit dem vorgebratenen Hähnchen mischen, Brot dazu."]}, "k_quark": {"name": "Vollkornbrot mit Kräuterquark und 2 Eiern", "typ": "kalt", "mins": 15, "ing": {"VBrot": 150, "Quark": 250, "Kraeuter": 20, "Eier": 110, "Tomate": 100}, "extra": {}, "spice": [], "steps": ["Den ganzen Becher Quark mit Kräutern, Salz, Pfeffer und 3 EL Wasser verrühren. Die andere Hälfte gehört zu den Pellkartoffeln (im Plan am Tag davor oder danach), zugedeckt kalt stellen.", "Brot dick mit der anderen Hälfte bestreichen.", "Eier und Tomate dazu."]}, "k_quarkk": {"name": "Vollkornbrot mit Kräuterquark und Käse", "typ": "kalt", "mins": 10, "ing": {"VBrot": 150, "Quark": 250, "Kraeuter": 20, "Kaese": 50, "Tomate": 100}, "extra": {}, "spice": [], "steps": ["Den ganzen Becher Quark mit Kräutern, Salz, Pfeffer und 3 EL Wasser verrühren. Die Hälfte für die Pellkartoffeln am Abend kalt stellen.", "Brot mit der anderen Hälfte bestreichen und mit Käse belegen.", "Tomate dazu."]}, "k_lachs": {"name": "Eiweißbrot mit Räucherlachs, Frischkäse und Ei", "typ": "kalt", "mins": 15, "ing": {"EBrot": 100, "KFK": 50, "RLachs": 100, "Eier": 55, "Gurke": 200}, "extra": {}, "spice": [], "steps": ["Ei 9 Minuten hart kochen.", "Brot mit Frischkäse bestreichen.", "Mit Lachs und Ei belegen, Gurke dazu."]}, "k_hsalat2": {"name": "Großer Hähnchensalat mit Käse und Brot", "typ": "kalt", "mins": 15, "ing": {"Huhn": 150, "Salat": 200, "Gurke": 200, "Paprika": 170, "Kaese": 50, "VBrot": 50, "Rapsoel": 8}, "extra": {}, "spice": [["Essig, Senf, Salz, Pfeffer", "nach Geschmack"]], "steps": ["Gemüse und Käse in Streifen schneiden.", "Öl, 1 EL Essig und 1 TL Senf verrühren.", "Mit dem vorgebratenen Hähnchen mischen, Brot dazu."]}, "k_guac": {"name": "Eiweißbrot mit Putenbrust und Guacamole", "typ": "kalt", "mins": 10, "ing": {"EBrot": 100, "KFK": 50, "PuteA": 100, "Avocado": 75, "Tomate": 100}, "extra": {}, "spice": [["Zitronensaft, Salz, Pfeffer", "nach Geschmack"]], "steps": ["Halbe Avocado mit Salz, Pfeffer und etwas Zitrone zerdrücken. Die andere Hälfte mit Kern und Schale abdecken.", "Brot mit Frischkäse und Guacamole bestreichen.", "Mit Putenbrust belegen, Tomate dazu."]}, "k_thun": {"name": "Eiweißbrot mit Thunfisch-Ei-Aufstrich", "typ": "kalt", "mins": 15, "ing": {"EBrot": 100, "Thun": 65, "KFK": 50, "Eier": 110, "Apfel": 150}, "extra": {}, "spice": [["Senf, Salz, Pfeffer", "nach Geschmack"]], "steps": ["Eier 9 Minuten kochen und hacken.", "Mit Thunfisch, Frischkäse und 1 TL Senf verrühren.", "Auf das Brot streichen, Apfel dazu."]}, "s_skyrblau": {"name": "Skyr mit frischen Blaubeeren und Haferflocken", "typ": "snack", "mins": 5, "ing": {"Skyr": 250, "Blau": 125, "Hafer": 40, "Lein": 10}, "extra": {}, "spice": [], "steps": ["Obst waschen und schneiden.", "Mit den übrigen Zutaten mischen."]}, "s_quarkban": {"name": "Quark mit Banane und Haferflocken", "typ": "snack", "mins": 5, "ing": {"Quark": 250, "Banane": 115, "Hafer": 30, "Lein": 10}, "extra": {}, "spice": [], "steps": ["Obst waschen und schneiden.", "Mit den übrigen Zutaten mischen."]}, "s_skyrapfel": {"name": "Skyr mit Apfel und Mandeln", "typ": "snack", "mins": 5, "ing": {"Skyr": 250, "Apfel": 150, "Mandeln": 15, "Lein": 10}, "extra": {}, "spice": [], "steps": ["Obst waschen und schneiden.", "Mit den übrigen Zutaten mischen."]}, "s_skyrkiwi": {"name": "Skyr mit Kiwi und Haferflocken", "typ": "snack", "mins": 5, "ing": {"Skyr": 250, "Kiwi": 150, "Hafer": 40, "Lein": 10}, "extra": {}, "spice": [], "steps": ["Obst waschen und schneiden.", "Mit den übrigen Zutaten mischen."]}, "s_pudding": {"name": "Protein-Pudding mit Banane und Mandeln", "typ": "snack", "mins": 3, "ing": {"Pudding": 200, "Banane": 115, "Mandeln": 15}, "extra": {}, "spice": [], "steps": ["Banane schneiden, mit den Mandeln auf den Pudding geben."]}, "s_quarkkiwi": {"name": "Quark mit Kiwi und Haferflocken", "typ": "snack", "mins": 5, "ing": {"Quark": 250, "Kiwi": 150, "Hafer": 30, "Lein": 10}, "extra": {}, "spice": [], "steps": ["Obst waschen und schneiden.", "Mit den übrigen Zutaten mischen."]}, "s_skyrerd": {"name": "Skyr mit frischen Erdbeeren und Haferflocken", "typ": "snack", "mins": 5, "ing": {"Skyr": 250, "Erdbeer": 250, "Hafer": 35, "Lein": 10}, "extra": {}, "spice": [], "steps": ["Obst waschen und schneiden.", "Mit den übrigen Zutaten mischen."]}}, "pool": {"200": {"kalt": ["k_pute", "k_schinken", "k_quark", "k_hsalat", "k_thun"], "warm": ["chili", "bolo", "gratin", "pell", "ruehrei", "seelachs"], "snack": ["s_skyrkiwi", "s_quarkban", "s_skyrapfel", "s_pudding", "s_skyrblau"]}, "300": {"kalt": ["k_lachs", "k_guac", "k_hsalat2", "k_quark", "k_schinken", "k_pute"], "warm": ["lachs", "burger", "pizza", "pell", "chili"], "snack": ["s_skyrblau", "s_quarkkiwi", "s_skyrapfel", "s_pudding", "s_skyrerd"]}}, "plan": {"200": {"kalt": ["k_pute", "k_pute", "k_schinken", "k_schinken", "k_quark", "k_hsalat", "k_hsalat"], "warm": ["chili", "chili", "bolo", "bolo", "gratin", "pell", "gratin"], "snack": ["s_skyrkiwi", "s_skyrkiwi", "s_quarkban", "s_quarkban", "s_skyrapfel", "s_skyrapfel", "s_pudding"]}, "300": {"kalt": ["k_lachs", "k_lachs", "k_guac", "k_guac", "k_hsalat2", "k_hsalat2", "k_quark"], "warm": ["lachs", "burger", "burger", "pizza", "pizza", "pell", "lachs"], "snack": ["s_skyrblau", "s_skyrblau", "s_quarkkiwi", "s_quarkkiwi", "s_skyrapfel", "s_skyrapfel", "s_pudding"]}}};
+const ING=DATA.ing, DISH=DATA.dishes;
+const DAYS=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+const SLOTS=[['kalt','Mittag (kalt)'],['warm','Abend (warm)'],['snack','Snack']];
+const ISO={kcal:104,p:25};
+const KEY='essensplan-v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=x=>x.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+const num=x=>(Math.round(x*10)/10).toLocaleString('de-DE');
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const todayIdx=()=>(new Date().getDay()+6)%7;
+const defPlan=t=>DAYS.map((_,i)=>({kalt:DATA.plan[t].kalt[i],warm:DATA.plan[t].warm[i],snack:DATA.plan[t].snack[i],on:true}));
+function fresh(){return{tier:'200',weeks:{200:defPlan(200),300:defPlan(300)},buys:[],budget:null,checked:{},prices:{},month:iso(new Date()).slice(0,7)}}
+let S=fresh(), stored=true;
+function valid(o){return o&&o.weeks&&['200','300'].every(t=>Array.isArray(o.weeks[t])&&o.weeks[t].length===7&&o.weeks[t].every(d=>DISH[d.kalt]&&DISH[d.warm]&&DISH[d.snack]))&&Array.isArray(o.buys)}
+try{const o=JSON.parse(localStorage.getItem(KEY));if(valid(o))S=Object.assign(fresh(),o,{month:iso(new Date()).slice(0,7)})}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));stored=true}catch(e){stored=false}}
+let view='heute', day=todayIdx(), portions=1, open={};
+const week=()=>S.weeks[S.tier];
+const price=i=>S.prices[i]??ING[i].price;
+const budget=()=>S.budget??Number(S.tier);
+
+function add(t,o,f=1){for(const[k,g]of Object.entries(o))t[k]=(t[k]||0)+g*f;return t}
+function amounts(d){return{kalt:DISH[d.kalt].ing,warm:d.on?DISH[d.warm].ing:add(add({},DISH[d.warm].ing),DISH[d.warm].extra),snack:d.on?DISH[d.snack].ing:{}}}
+function nutri(o){const r={kcal:0,p:0,f:0,c:0};for(const[i,g]of Object.entries(o)){const x=ING[i];r.kcal+=x.kcal*g/100;r.p+=x.p*g/100;r.f+=x.f*g/100;r.c+=price(i)*g/x.pk}return r}
+function dayTotal(d){const a=amounts(d);const t=nutri(add(add(add({},a.kalt),a.warm),a.snack));t.kcal+=ISO.kcal;t.p+=ISO.p;return t}
+
+function txt(i,g){const x=ING[i],n=x.n.replace(/ \(Schnittlauch, Petersilie\)| \(Kühlregal\)| \(Dose\)| in Wasser/g,'');
+ const c=Math.round(g/x.pk*10)/10, pl=(v,a,b)=>num(v)+' '+(v>1?b:a);
+ if(i==='Eier')return pl(Math.round(g/55),'Ei','Eier');
+ if(i==='EBrot'||i==='VBrot')return `${num(g)} g ${n} (${pl(g/50,'Scheibe','Scheiben')})`;
+ if(i==='Brioche')return pl(Math.round(g/65),'Burgerbrötchen','Burgerbrötchen');
+ if(i==='Tomate')return pl(c,'Tomate','Tomaten');
+ if(['Banane','Apfel','Paprika'].includes(i))return `${num(c)} ${n}`;
+ if(i==='Kiwi')return `${num(c)} Kiwi`;
+ if(i==='Avocado')return c===.5?'½ Avocado':`${num(c)} Avocado`;
+ if(i==='Kidney'||i==='Weisse'){const v=g/x.pk;return v===.5?`½ Dose ${n}`:v===1?`1 Dose ${n}`:`${num(g)} g ${n}`}
+ if(i==='Gurke'&&g===200)return '½ Gurke';
+ if(i==='Salat'&&g===200)return '½ Kopf Eisbergsalat';
+ if(i==='Kraeuter')return g===20?'½ Bund frische Kräuter':`${num(g/40)} Bund frische Kräuter`;
+ if(i==='Mozza'&&g===125)return '1 Kugel Mozzarella light';
+ if(i==='Passata'||i==='Sahne')return `${num(g)} ml ${n}`;
+ return `${num(g)} g ${n}`}
+const list=o=>Object.entries(o).map(([i,g])=>txt(i,g)).join(', ')||'nichts';
+
+function shopping(){const u={};for(const d of week()){const a=amounts(d);add(u,a.kalt);add(u,a.warm);add(u,a.snack)}
+ return Object.entries(u).map(([i,g])=>{const x=ING[i],stock=x.art==='V';
+  const packs=Math.ceil((stock?g*30/7:g)/x.pk-1e-6);
+  return{i,g,stock,packs,rest:stock?null:packs*x.pk-g,now:packs*price(i),month:stock?packs*price(i):packs*price(i)*30/7}}).sort((a,b)=>ING[a.i].n.localeCompare(ING[b.i].n,'de'))}
+
+function stats(t){return `<div class="stats"><div class="stat"><b>${Math.round(t.kcal)}</b><span>kcal</span></div><div class="stat"><b>${Math.round(t.p)} g</b><span>Eiweiß</span></div><div class="stat"><b>${Math.round(t.f)} g</b><span>Ballast</span></div><div class="stat"><b>${eur(t.c)}</b><span>Kosten</span></div></div>`}
+function slotSelect(di,slot,cur){const opts=DATA.pool[S.tier][slot];const all=opts.includes(cur)?opts:[cur,...opts];
+ return `<select data-swap="${di}|${slot}" aria-label="Gericht tauschen">${all.map(k=>`<option value="${k}"${k===cur?' selected':''}>${esc(DISH[k].name)}</option>`).join('')}</select>`}
+const snackBox=(di,d)=>`<label class="chk"><input type="checkbox" data-on="${di}"${d.on?' checked':''}> Mit spätem Snack</label>`;
+
+const V={
+heute(){const d=week()[day],a=amounts(d);
+ return `<div class="row"><select id="day" style="width:auto">${DAYS.map((n,i)=>`<option value="${i}"${i===day?' selected':''}>${n}${i===todayIdx()?' (heute)':''}</option>`).join('')}</select>${snackBox(day,d)}</div><p class="mut">Ohne Snack wird das Abendessen größer. Werte inklusive 1 Portion IsoClear.</p>${stats(dayTotal(d))}`+
+ SLOTS.filter(([s])=>d.on||s!=='snack').map(([s,l])=>`<div class="card"><div class="mut">${l}</div>${slotSelect(day,s,d[s])}<p>${esc(list(a[s]))}</p><button class="btn" data-recipe="${d[s]}">Rezept</button></div>`).join('')},
+woche(){const t=week().map(dayTotal),av=k=>t.reduce((s,x)=>s+x[k],0)/7;
+ return `<p class="mut">Schnitt pro Tag</p>${stats({kcal:av('kcal'),p:av('p'),f:av('f'),c:av('c')})}`+
+ week().map((d,i)=>`<div class="card"><div class="row"><h3>${DAYS[i]}</h3>${snackBox(i,d)}</div><div class="mut">${Math.round(t[i].kcal)} kcal, ${Math.round(t[i].p)} g Eiweiß, ${eur(t[i].c)}</div>${SLOTS.filter(([s])=>d.on||s!=='snack').map(([s,l])=>`<div class="mut" style="margin-top:8px">${l}</div>${slotSelect(i,s,d[s])}`).join('')}</div>`).join('')+
+ `<button class="btn" id="reset">Vorgegebenen ${S.tier} € Plan wiederherstellen</button>`},
+einkauf(){const l=shopping(),m=l.reduce((s,x)=>s+x.month,0),p=budget()-m;
+ const sec=(title,hint,stock)=>`<h2>${title}</h2><p class="mut">${hint}</p><div class="card">${l.filter(x=>x.stock===stock).map(x=>{const g=ING[x.i],k=S.tier+':'+x.i,done=S.checked[k];
+  return `<div class="item${done?' done':''}"><input type="checkbox" data-check="${k}"${done?' checked':''} aria-label="gekauft"><div class="grow"><b>${g.pack==='1 Stück'?x.packs+' Stück':x.packs+' × '+esc(g.pack)}</b> ${esc(g.n)}<div class="mut">${stock?`${num(x.g)} g pro Woche`:`${num(x.g)} g für die Woche`}${x.rest>.5?` <span class="warn">, Rest ${num(x.rest)} g bleibt übrig</span>`:''}${g.src==='S'&&S.prices[x.i]==null?', Preis geschätzt':''}</div></div><input class="price" type="number" step="0.01" min="0" inputmode="decimal" data-price="${x.i}" value="${price(x.i).toFixed(2)}" aria-label="Preis je Packung"></div>`}).join('')}</div>`;
+ const marked=l.filter(x=>S.checked[S.tier+':'+x.i]).reduce((s,x)=>s+x.now,0);
+ return `<div class="card"><div class="mut">Kosten für 30 Tage nach deinem Wochenplan</div><div class="big">${eur(m)}</div><div class="${p<0?'warn':'mut'}">${p<0?eur(-p)+' über':eur(p)+' unter'} dem Budget von ${eur(budget())}</div></div>`+
+ sec('Frisch, jede Woche','In ganzen Packungen. Das Feld rechts ist der Preis je Packung.',false)+sec('Vorrat, für 30 Tage','Hält länger. Brot bei Bedarf einfrieren.',true)+
+ `<div class="row"><button class="btn full" id="book"${marked?'':' disabled'}>Abgehakte eintragen (${eur(marked)})</button><button class="btn" id="uncheck">Haken entfernen</button></div>`},
+rezepte(){const pool=DATA.pool[S.tier];
+ return `<div class="row"><span class="mut">Mengen für</span><div class="seg">${[1,2].map(n=>`<button data-portions="${n}" class="${portions===n?'on':''}">${n} ${n>1?'Portionen':'Portion'}</button>`).join('')}</div></div>`+
+ SLOTS.map(([s,l])=>{const keys=[...pool[s]];week().forEach(d=>{if(!keys.includes(d[s]))keys.push(d[s])});
+  return `<h2>${l}</h2>`+keys.map(k=>{const m=DISH[k],w=s==='warm',full=w?add(add({},m.ing),m.extra):m.ing,a=nutri(m.ing),b=nutri(full);
+   const amt=(i,g)=>g?txt(i,g*portions).replace(' '+ING[i].n,''):'keine';
+   return `<div class="card"><details data-k="${k}"${open[k]?' open':''}><summary>${esc(m.name)}</summary><p class="mut">${m.mins} Minuten. Je Portion ${Math.round(a.kcal)} kcal, ${Math.round(a.p)} g Eiweiß${w?`. Ohne Snack ${Math.round(b.kcal)} kcal, ${Math.round(b.p)} g Eiweiß`:''}.</p><table><tr><th>Zutat</th><th>${w?'Mit Snack':'Menge'}</th>${w?'<th>Ohne Snack</th>':''}</tr>${Object.keys(full).map(i=>`<tr><td>${esc(ING[i].n)}</td><td>${esc(amt(i,m.ing[i]||0))}</td>${w?`<td>${esc(amt(i,full[i]))}</td>`:''}</tr>`).join('')}</table>${m.spice.length?`<p class="mut">Dazu: ${m.spice.map(x=>esc(x[0]+' ('+x[1]+')')).join(', ')}</p>`:''}<ol>${m.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details></div>`}).join('')}).join('')},
+konto(){const inM=S.buys.filter(b=>b.date.startsWith(S.month)).sort((a,b)=>b.date.localeCompare(a.date)),spent=inM.reduce((s,b)=>s+b.amt,0),left=budget()-spent;
+ const [y,mo]=S.month.split('-').map(Number),last=new Date(y,mo,0).getDate(),now=iso(new Date());
+ const rest=now.slice(0,7)===S.month?last-Number(now.slice(8))+1:(now.slice(0,7)<S.month?last:0);
+ return `<div class="card"><div class="mut">Kontostand</div><div class="big ${left<0?'warn':''}">${eur(left)}</div><div class="mut">${eur(spent)} von ${eur(budget())} ausgegeben${rest&&left>0?`, ${eur(left/rest)} pro Tag`:''}</div></div>
+ <div class="card form"><label>Monat<br><input type="month" id="month" value="${S.month}" style="width:100%"></label><label>Budget in €<br><input type="number" id="budget" min="0" step="1" value="${budget()}" style="width:100%"></label></div>
+ <h2>Einkauf eintragen</h2><form class="card form" id="buy"><input type="date" name="date" value="${now}" required aria-label="Datum"><input type="number" name="amt" step="0.01" placeholder="Betrag in €" inputmode="decimal" required><input name="shop" placeholder="Laden" list="shops"><datalist id="shops"><option>Aldi</option><option>Lidl</option><option>Edeka</option><option>Rewe</option></datalist><input name="what" placeholder="Was gekauft"><button class="btn full wide">Speichern</button></form>
+ <div class="card">${inM.map(b=>`<div class="item"><div class="grow"><b>${eur(b.amt)}</b> ${esc(b.shop||'')}<div class="mut">${b.date.split('-').reverse().join('.')} ${esc(b.what||'')}</div></div><button class="btn" data-del="${b.id}">Löschen</button></div>`).join('')||'<span class="mut">In diesem Monat ist noch nichts eingetragen.</span>'}</div>
+ <h2>Sicherung</h2><div class="card"><p class="mut">Deine Einträge liegen nur auf diesem Gerät. Mit der Sicherungsdatei überträgst du sie auf ein anderes Gerät oder holst sie zurück.</p><div class="row"><button class="btn" id="export">Sicherung speichern</button><label class="btn">Sicherung laden<input type="file" id="import" accept=".json,application/json" hidden></label></div></div>`}
+};
+const TABS=[['heute','Heute'],['woche','Woche'],['einkauf','Einkauf'],['rezepte','Rezepte'],['konto','Konto']];
+function render(){
+ $('#tier').innerHTML=['200','300'].map(t=>`<button data-tier="${t}" class="${S.tier===t?'on':''}">${t} €</button>`).join('');
+ $('#nav').innerHTML=TABS.map(([k,l])=>`<button data-view="${k}" class="${view===k?'on':''}">${l}</button>`).join('');
+ $('#title').textContent=TABS.find(t=>t[0]===view)[1];
+ $('#main').innerHTML=(stored?'':'<p class="warn">Dieser Browser speichert nichts. Öffne die App in einem normalen Fenster.</p>')+V[view]()}
+function update(){save();const y=scrollY;render();scrollTo(0,y)}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(d.view){view=d.view;render();scrollTo(0,0)}
+ else if(d.tier){S.tier=d.tier;S.budget=null;update()}
+ else if(d.portions){portions=+d.portions;update()}
+ else if(d.recipe){view='rezepte';open={[d.recipe]:true};render();document.querySelector(`details[data-k="${d.recipe}"]`)?.scrollIntoView({block:'center'})}
+ else if(d.del){if(confirm('Diesen Einkauf löschen?')){S.buys=S.buys.filter(b=>String(b.id)!==d.del);update()}}
+ else if(t.id==='reset'){if(confirm('Getauschte Gerichte zurücksetzen?')){S.weeks[S.tier]=defPlan(S.tier);update()}}
+ else if(t.id==='uncheck'){for(const k in S.checked)if(k.startsWith(S.tier+':'))delete S.checked[k];update()}
+ else if(t.id==='book'){const sum=shopping().filter(x=>S.checked[S.tier+':'+x.i]).reduce((s,x)=>s+x.now,0);
+  const v=prompt('Betrag laut Kassenbon in €',sum.toFixed(2).replace('.',','));if(v===null)return;const amt=parseFloat(v.replace(',','.'));if(!(amt>0))return;
+  const now=iso(new Date());S.buys.push({id:Date.now(),date:now,amt,shop:'',what:'Aus der Einkaufsliste'});S.month=now.slice(0,7);
+  for(const k in S.checked)if(k.startsWith(S.tier+':'))delete S.checked[k];view='konto';update();scrollTo(0,0)}
+ else if(t.id==='export'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='essensplan-sicherung-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove()}
+});
+document.addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(k)open[k]=e.target.open},true);
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+ if(d.swap){const[i,s]=d.swap.split('|');week()[i][s]=t.value;update()}
+ else if(d.on!==undefined){week()[d.on].on=t.checked;update()}
+ else if(d.check){if(t.checked)S.checked[d.check]=1;else delete S.checked[d.check];update()}
+ else if(d.price){const v=parseFloat(t.value);if(v>=0)S.prices[d.price]=v;else delete S.prices[d.price];update()}
+ else if(t.id==='day'){day=+t.value;render()}
+ else if(t.id==='month'){if(t.value){S.month=t.value;update()}}
+ else if(t.id==='budget'){const v=parseFloat(t.value);S.budget=v>0?v:null;update()}
+ else if(t.id==='import'&&t.files[0]){t.files[0].text().then(s=>{const o=JSON.parse(s);if(!valid(o))throw 0;if(confirm('Aktuelle Einträge durch die Sicherung ersetzen?')){S=Object.assign(fresh(),o);update()}}).catch(()=>alert('Diese Datei ist keine gültige Sicherung.'))}
+});
+document.addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),amt=parseFloat(f.get('amt'));if(!amt)return;
+ S.buys.push({id:Date.now(),date:f.get('date'),amt,shop:f.get('shop'),what:f.get('what')});S.month=f.get('date').slice(0,7);update()});
+render();
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
